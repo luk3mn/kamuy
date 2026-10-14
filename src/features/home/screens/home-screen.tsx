@@ -5,16 +5,15 @@ import {
   Bell,
   BookOpen,
   ChevronRight,
+  Coins,
   Dumbbell,
   Flame,
   Menu,
-  Mountain,
   Plus,
-  Shield,
-  Sparkles,
+  Sparkles
 } from 'lucide-react-native';
 import type { ComponentType } from 'react';
-import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Polygon } from 'react-native-svg';
 import { Metric } from '../components/metric';
@@ -47,7 +46,6 @@ const MISSIONS = [
 export default function HomeScreen() {
   const { data: profile } = useMe();
   const firebaseUser = getAuth().currentUser;
-  const avatarUrl = profile?.images?.[0]?.url ?? firebaseUser?.photoURL;
   const displayName = profile?.display_name ?? firebaseUser?.displayName ?? 'Luke';
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -97,36 +95,6 @@ export default function HomeScreen() {
         <View
           className="min-h-36.5 overflow-hidden flex-row gap-4.5 items-center p-5 border border-[rgba(255,255,255,0.12)] bg-[#151821]"
           style={{ borderCurve: 'continuous', borderRadius: 14 }}>
-          <View className="absolute right-11 -bottom-3">
-            <Mountain color="rgba(255,255,255,0.08)" size={120} strokeWidth={1} />
-          </View>
-          <View className="absolute right-4.5 top-6">
-            <Shield color="rgba(255,255,255,0.12)" size={86} strokeWidth={1.2} />
-          </View>
-          <View
-            className="p-0.5 bg-[#4b8dff]"
-            style={{ borderRadius: 54, boxShadow: '0 0 24px rgba(82, 127, 255, 0.42)' }}>
-            {avatarUrl ? (
-              <Image
-                source={{ uri: avatarUrl }}
-                className="w-23.5 h-23.5 border-2 border-[#1b2034]"
-                style={{ borderRadius: 47 }}
-              />
-            ) : (
-              <View
-                className="w-23.5 h-23.5 border-2 border-[#1b2034] items-center justify-center bg-[#272d45]"
-                style={{ borderRadius: 47 }}>
-                <Text className="text-white font-black" style={{ fontSize: 34 }}>
-                  {firstName.slice(0, 1)}
-                </Text>
-              </View>
-            )}
-            <Text
-              className="absolute right-0.5 -top-3 text-[#ffd45b]"
-              style={{ fontSize: 27, transform: [{ rotate: '16deg' }] }}>
-              ♛
-            </Text>
-          </View>
           <View className="flex-1 gap-2">
             <View className="items-center flex-row flex-wrap gap-2">
               <Text selectable className="text-white text-xl font-black">
@@ -155,15 +123,7 @@ export default function HomeScreen() {
 
         <View className="flex-row gap-3">
           <Metric icon={<Flame color="#ff663d" size={27} fill="#ff663d" />} value="8" label="Streak" />
-          <Metric
-            icon={
-              <Text className="text-[#ffd15a] font-black" style={{ fontSize: 28 }}>
-                ⊙
-              </Text>
-            }
-            value="580"
-            label="Gold"
-          />
+          <Metric icon={<Coins color="#ffd15a" size={27} fill="#ffd15a" />} value="580" label="Gold" />
         </View>
 
         <MoodCard />

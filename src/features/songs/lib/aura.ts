@@ -1,4 +1,27 @@
 export type AuraLevel = 'low' | 'mid' | 'high';
+export type StatKey = 'strength' | 'vitality' | 'focus' | 'spirit';
+
+export type SentimentId =
+  | 'introspective_deep'
+  | 'introspective_light'
+  | 'intense_focus'
+  | 'calm_balanced'
+  | 'balanced'
+  | 'driven'
+  | 'positive_acoustic'
+  | 'positive_light'
+  | 'joy_flow';
+
+export type BuffId =
+  | 'journaling_sombra'
+  | 'reflexao_guiada'
+  | 'treino_furia'
+  | 'meditacao_suave'
+  | 'none'
+  | 'foco_treino'
+  | 'spirit_boost_10'
+  | 'gratidao_ativa'
+  | 'fluxo_alegria';
 
 export interface AudioFeature {
   valence: number;
@@ -7,10 +30,49 @@ export interface AudioFeature {
 
 export interface AuraResult {
   name: string;
-  dominantSentiment: string;
-  buffActive: string;
-  statBoost: Partial<Record<'strength' | 'vitality' | 'focus' | 'spirit', number>>;
+  dominantSentiment: SentimentId;
+  buffActive: BuffId;
+  statBoost: Partial<Record<StatKey, number>>;
 }
+
+export interface AuraDisplay {
+  name: string;
+  sentiment: string;
+  buff: string;
+  boosts: { code: string; label: string; value: number }[];
+  boostsText: string;
+}
+
+export const STAT_LABELS: Record<StatKey, { code: string; label: string }> = {
+  strength: { code: 'STR', label: 'Força' },
+  vitality: { code: 'VIT', label: 'Vitalidade' },
+  focus: { code: 'INT', label: 'Mente' },
+  spirit: { code: 'SPR', label: 'Espírito' },
+};
+
+export const SENTIMENT_LABELS: Record<SentimentId, string> = {
+  introspective_deep: 'Introspecção profunda',
+  introspective_light: 'Introspecção leve',
+  intense_focus: 'Foco intenso',
+  calm_balanced: 'Calma e equilíbrio',
+  balanced: 'Equilíbrio',
+  driven: 'Determinação',
+  positive_acoustic: 'Paz e positividade',
+  positive_light: 'Positividade leve',
+  joy_flow: 'Alegria e fluxo',
+};
+
+export const BUFF_LABELS: Record<BuffId, string> = {
+  journaling_sombra: 'Diário das Sombras',
+  reflexao_guiada: 'Reflexão Guiada',
+  treino_furia: 'Treino da Fúria',
+  meditacao_suave: 'Meditação Suave',
+  none: 'Nenhum',
+  foco_treino: 'Foco no Treino',
+  spirit_boost_10: 'Impulso de Espírito (+10%)',
+  gratidao_ativa: 'Gratidão Ativa',
+  fluxo_alegria: 'Fluxo de Alegria',
+};
 
 const LOW_THRESHOLD = 0.4;
 const HIGH_THRESHOLD = 0.6;
@@ -89,4 +151,22 @@ export function calculateAura(features: AudioFeature[]): AuraResult {
   const key = `${classify(avgValence)}-${classify(avgEnergy)}`;
 
   return AURA_TABLE[key] ?? AURA_TABLE['mid-mid'];
+}
+
+export function toAuraDisplay(aura: AuraResult): AuraDisplay {
+  const boosts = (Object.entries(aura.statBoost) as [StatKey, number][]).map(
+    ([key, value]) => ({
+      code: STAT_LABELS[key].code,
+      label: STAT_LABELS[key].label,
+      value,
+    })
+  );
+
+  return {
+    name: aura.name,
+    sentiment: SENTIMENT_LABELS[aura.dominantSentiment],
+    buff: BUFF_LABELS[aura.buffActive],
+    boosts,
+    boostsText: boosts.map((boost) => `+${boost.value}% em ${boost.label}`).join(' · '),
+  };
 }
