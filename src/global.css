@@ -1,75 +1,63 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css";
- 
+
 @import "nativewind/theme";
 
 :root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+  --font-display: Sora, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* --- LIGHT MODE PALETTE (Sugerido para o App) --- */
-  --color-background: #F8F9FC;
-  --color-surface: #FFFFFF;
-  --color-primary-text: #1A1C24;
-  --color-secondary-text: #64687A;
-  --color-accent: #1AA34A; /* Verde Spotify ajustado para fundo claro */
-  --color-border: #E2E5F0;
-
-  /* --- DYNAMIC MOOD GRADIENTS (Tokens Globais) --- */
-  /* Nostalgic / Melancholic */
-  --color-nostalgic-from: #4C1D95;
-  --color-nostalgic-to: #2563EB;
-  
-  /* Peaceful / Focused */
-  --color-peaceful-from: #065F46;
-  --color-peaceful-to: #0D9488;
-  
-  /* Anxious / Agitated */
-  --color-anxious-from: #991B1B;
-  --color-anxious-to: #7C2D12;
-  
-  /* Radiant / Happy */
-  --color-radiant-from: #D97706;
-  --color-radiant-to: #DB2777;
+  --color-text: #000000;
+  --color-background: #ffffff;
+  --color-background-element: #f0f0f3;
+  --color-background-selected: #e0e1e6;
+  --color-text-secondary: #60646c;
+  --color-primary: #6366f1;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f59e0b;
+  --color-secondary-foreground: #111827;
+  --color-surface: #f3f4f6;
+  --color-muted: #9ca3af;
+  --color-destructive: #ef4444;
+  --color-border: #e4e5ea;
+  --color-border-subtle: #eceef2;
 }
 
-/* --- DARK MODE OVERRIDES (Sugerido para o App - Padrão) --- */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-background: #0D0E12;
-    --color-surface: #161820;
-    --color-primary-text: #FFFFFF;
-    --color-secondary-text: #8E93A6;
-    --color-accent: #1DB954; /* Verde Spotify Oficial */
-    --color-border: #242736;
+    --color-text: #ffffff;
+    --color-background: #000000;
+    --color-background-element: #212225;
+    --color-background-selected: #2e3135;
+    --color-text-secondary: #b0b4ba;
+    --color-primary: #818cf8;
+    --color-primary-foreground: #1e1b4b;
+    --color-secondary: #fbbf24;
+    --color-secondary-foreground: #1c1917;
+    --color-surface: #1e293b;
+    --color-muted: #64748b;
+    --color-destructive: #f87171;
+    --color-border: #2c2f36;
+    --color-border-subtle: #1f2127;
   }
 }
 
-/* Mapeamento de variáveis para a sintaxe @theme do Tailwind v4 */
 @theme {
-  --color-background: var(--color-background);
-  --color-surface: var(--color-surface);
-  --color-primary-text: var(--color-primary-text);
-  --color-secondary-text: var(--color-secondary-text);
-  --color-accent: var(--color-accent);
-  --color-border: var(--color-border);
+  --font-sans: var(--font-display);
 
-  /* Gradientes expostos para utilitários do Tailwind */
-  --color-nostalgic-from: var(--color-nostalgic-from);
-  --color-nostalgic-to: var(--color-nostalgic-to);
-  
-  --color-peaceful-from: var(--color-peaceful-from);
-  --color-peaceful-to: var(--color-peaceful-to);
-  
-  --color-anxious-from: var(--color-anxious-from);
-  --color-anxious-to: var(--color-anxious-to);
-  
-  --color-radiant-from: var(--color-radiant-from);
-  --color-radiant-to: var(--color-radiant-to);
+  --color-text: var(--color-text);
+  --color-background: var(--color-background);
+  --color-background-element: var(--color-background-element);
+  --color-background-selected: var(--color-background-selected);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-primary: var(--color-primary);
+  --color-primary-foreground: var(--color-primary-foreground);
+  --color-secondary: var(--color-secondary);
+  --color-secondary-foreground: var(--color-secondary-foreground);
+  --color-surface: var(--color-surface);
+  --color-muted: var(--color-muted);
+  --color-destructive: var(--color-destructive);
+  --color-border: var(--color-border);
+  --color-border-subtle: var(--color-border-subtle);
 }

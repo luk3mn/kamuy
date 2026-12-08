@@ -14,9 +14,10 @@ export function useRecentlyPlayedTracks() {
   });
 }
 
-export function useRecentlyPlayedTracksWithAudioFeatures() {
+export function useRecentlyPlayedTracksWithAudioFeatures(enabled = true) {
   return useQuery({
     queryKey: songsKeys.recentlyPlayed,
+    enabled,
     queryFn: async () => {
       const { data, error } = await playerService.getRecentlyPlayedTracks();
       if (error) throw new Error(error);
@@ -24,7 +25,6 @@ export function useRecentlyPlayedTracksWithAudioFeatures() {
 
       const trackIds = data.items.map((item) => item.track.id);
       const audioFeatures = await getAudioFeatures(trackIds);
-      console.log('useRecentlyPlayedTracksWithAudioFeatures - audioFeatures:', audioFeatures);
 
       return { ...data, audioFeatures };
     },

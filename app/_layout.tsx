@@ -6,11 +6,11 @@ import {
   useRouter,
   useSegments,
 } from 'expo-router';
-import { ActivityIndicator, StatusBar, useColorScheme } from 'react-native';
+import { ActivityIndicator, StatusBar, View, useColorScheme } from 'react-native';
 
-import { ThemedView } from '@/components/ui/themed-view';
 import { useSpotifyAuth } from '@/features/auth/hooks/use-spotify-auth';
 import { SpotifyAuthContext } from '@/features/auth/store/spotify-auth.context';
+import { PlayerProvider, usePlayer } from '@/features/player/provider';
 import '@/global.css';
 import {
   ThemeMode,
@@ -19,6 +19,12 @@ import {
 import { useTheme as useThemeSwitch } from '@/shared/ui/organisms/theme-switch/hooks';
 import { getAuth, onAuthStateChanged, User } from '@react-native-firebase/auth';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  Sora_400Regular,
+  Sora_600SemiBold,
+  Sora_700Bold,
+  useFonts,
+} from '@expo-google-fonts/sora';
 import { useEffect, useState } from 'react';
 
 const queryClient = new QueryClient({
@@ -33,11 +39,31 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-  const defaultTheme = colorScheme === 'dark' ? ThemeMode.Dark : ThemeMode.Light;
+  const [fontsLoaded, fontError] = useFonts({
+    Sora_400Regular,
+    Sora_600SemiBold,
+    Sora_700Bold,
+  });
+
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: '#000000',
+        }}>
+        <ActivityIndicator color="#818cf8" />
+      </View>
+    );
+  }
 
   return (
-    <ThemeSwitchProvider defaultTheme={defaultTheme} customLightColors={{}} customDarkColors={{}}>
+    <ThemeSwitchProvider
+      defaultTheme={ThemeMode.Dark}
+      customLightColors={{}}
+      customDarkColors={{}}>
       <QueryClientProvider client={queryClient}>
         <AuthGate />
       </QueryClientProvider>
@@ -45,13 +71,34 @@ export default function RootLayout() {
   );
 }
 
+function ThemeSync() {
+  const colorScheme = useColorScheme();
+  const { theme, setTheme } = useThemeSwitch();
+  const { data } = usePlayer();
+
+  useEffect(() => {
+    const preference = data?.settings.theme;
+    if (!preference) return;
+    const next =
+      preference === 'system'
+        ? colorScheme === 'light'
+          ? ThemeMode.Light
+          : ThemeMode.Dark
+        : preference === 'light'
+          ? ThemeMode.Light
+          : ThemeMode.Dark;
+
+    if (next !== theme) setTheme(next);
+  }, [data?.settings.theme, colorScheme, theme, setTheme]);
+
+  return null;
+}
+
 function AuthGate() {
   const router = useRouter();
   const segments = useSegments();
   const { isDark } = useThemeSwitch();
 
-  // useSpotifyAuth fica AQUI no root — sempre montado, nunca perde o `response`
-  // durante navegações. O contexto expõe login/isReady para os filhos.
   const spotifyAuth = useSpotifyAuth();
 
   const [firebaseUser, setFirebaseUser] = useState<User | null | undefined>(
@@ -78,19 +125,28 @@ function AuthGate() {
     return (
       <NavigationThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <ThemedView style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator />
-        </ThemedView>
+        <View
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: isDark ? '#000000' : '#ffffff',
+          }}>
+          <ActivityIndicator color={isDark ? '#818cf8' : '#6366f1'} />
+        </View>
       </NavigationThemeProvider>
     );
   }
 
   return (
     <SpotifyAuthContext.Provider value={spotifyAuth}>
-      <NavigationThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
-        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <Slot />
-      </NavigationThemeProvider>
+      <PlayerProvider>
+        <ThemeSync />
+        <NavigationThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
+          <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+          <Slot />
+        </NavigationThemeProvider>
+      </PlayerProvider>
     </SpotifyAuthContext.Provider>
   );
 }

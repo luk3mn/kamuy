@@ -1,266 +1,281 @@
-import { useMe } from '@/features/auth/hooks/use-auth';
-import { getAuth } from '@react-native-firebase/auth';
-import { useNavigation } from 'expo-router';
-import {
-  Bell,
-  BookOpen,
-  ChevronRight,
-  Coins,
-  Dumbbell,
-  Flame,
-  Menu,
-  Plus,
-  Sparkles
-} from 'lucide-react-native';
-import type { ComponentType } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Line, Polygon } from 'react-native-svg';
-import { Metric } from '../components/metric';
-import { MoodCard } from '../components/mood-card';
-
-const MISSIONS = [
-  {
-    icon: Dumbbell,
-    title: 'Academia',
-    subtitle: 'Treino de força • 45 min',
-    xp: '+100 XP',
-    color: '#ffd15a',
-  },
-  {
-    icon: BookOpen,
-    title: 'Ler 20 páginas',
-    subtitle: 'Livro ou material de estudo',
-    xp: '+80 XP',
-    color: '#4aa3ff',
-  },
-  {
-    icon: Sparkles,
-    title: 'Meditação',
-    subtitle: '10 minutos de foco',
-    xp: '+40 XP',
-    color: '#9b5cff',
-  },
-];
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Screen, ScreenHeader } from '@/components/ui/screen';
+import { useSpotifyAuthContext } from '@/features/auth/store/spotify-auth.context';
+import { LoopStrip } from '@/features/home/components/loop-strip';
+import { ProgressionCard } from '@/features/home/components/progression-card';
+import { MoodDetailSheet } from '@/features/mood/components/mood-detail-sheet';
+import { MusicalMoodCard } from '@/features/mood/components/musical-mood-card';
+import { useMoodData } from '@/features/mood/use-mood-data';
+import { FirstRunScreen } from '@/features/onboarding/first-run-screen';
+import { LevelUpOverlay } from '@/features/player/components/level-up-overlay';
+import { MAX_POWER_UPS_PER_DAY } from '@/features/player/progression';
+import { usePlayer } from '@/features/player/provider';
+import { CompleteQuestSheet } from '@/features/quests/components/complete-quest-sheet';
+import { PowerUpSheet } from '@/features/quests/components/power-up-sheet';
+import { QuestCard } from '@/features/quests/components/quest-card';
+import { QuestFormSheet } from '@/features/quests/components/quest-form-sheet';
+import { StartQuestSheet } from '@/features/quests/components/start-quest-sheet';
+import { useTodayQuests } from '@/features/quests/hooks';
+import { powerUpsUsedToday } from '@/features/quests/mutations';
+import type { Quest } from '@/features/quests/types';
+import { useReflections } from '@/features/reflection/hooks';
+import { greeting } from '@/lib/date';
+import { useAppTheme } from '@/theme/use-app-theme';
+import { useRouter } from 'expo-router';
+import { ChevronRight, Plus, ShieldCheck, Zap } from 'lucide-react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 export default function HomeScreen() {
-  const { data: profile } = useMe();
-  const firebaseUser = getAuth().currentUser;
-  const displayName = profile?.display_name ?? firebaseUser?.displayName ?? 'Luke';
-  const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const firstName = (displayName?.split(' ')[0] || 'Luke').trim();
-  const isCompact = width < 380;
+  const theme = useAppTheme();
+  const router = useRouter();
+  const { login } = useSpotifyAuthContext();
+  const { uid, data, loading, offline, error, levelUp, clearLevelUp } = usePlayer();
 
-  const openDrawer = () => {
-    const drawerNavigation = navigation as unknown as { openDrawer?: () => void };
-    drawerNavigation.openDrawer?.();
+  const { todayQuests, completedToday, loading: questsLoading } = useTodayQuests(uid);
+  const { todayReflection } = useReflections(uid, 7);
+  const moodData = useMoodData();
+
+  const [formVisible, setFormVisible] = useState(false);
+  const [editingQuest, setEditingQuest] = useState<Quest | null>(null);
+  const [completeQuest, setCompleteQuest] = useState<Quest | null>(null);
+  const [startQuest, setStartQuest] = useState<Quest | null>(null);
+  const [powerUpVisible, setPowerUpVisible] = useState(false);
+  const [moodVisible, setMoodVisible] = useState(false);
+
+  if (loading && !data) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme.colors.background,
+        }}>
+        <ActivityIndicator color={theme.colors.primary} />
+      </View>
+    );
+  }
+
+  if (data && !data.profile.onboarded) {
+    return <FirstRunScreen />;
+  }
+
+  const usedPowerUps = powerUpsUsedToday(data);
+  const topQuests = todayQuests.slice(0, 3);
+  const proofs = data?.stats.proofsCount ?? 0;
+
+  const openCreate = () => {
+    setEditingQuest(null);
+    setFormVisible(true);
   };
 
   return (
-    <View className="flex-1 bg-[#05070b]">
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        className="px-5"
-        contentContainerStyle={{
-          paddingTop: Math.max(insets.top + 18, 38),
-          paddingBottom: insets.bottom + 96,
-          gap: 10,
-        }}
-      >
-        <View className="items-center flex-row justify-between">
-          <Pressable onPress={openDrawer} className="items-center justify-center w-9.5 h-9.5" hitSlop={8}>
-            <Menu color="#d9dce5" size={25} />
-          </Pressable>
-          <Pressable className="items-center justify-center w-9.5 h-9.5" hitSlop={8}>
-            <Bell color="#d9dce5" size={23} />
-            <View
-              className="absolute rounded-full bg-[#7657ff]"
-              style={{ right: 7, top: 7, width: 9, height: 9 }}
-            />
-          </Pressable>
-        </View>
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <Screen>
+        <ScreenHeader title="Hero's Hub" streak={data?.streak.currentStreak ?? 0} />
 
-        <View className="gap-0.5 pb-2">
-          <Text selectable className="text-white font-black" style={{ fontSize: isCompact ? 23 : 25 }}>
-            Bom dia, <Text className="text-[#755cff]">{firstName}</Text>
-          </Text>
-          <Text selectable className="text-[#c5c7d0]" style={{ fontSize: 15 }}>
-            Continue sua evolução.
-          </Text>
-        </View>
-
-        <View
-          className="min-h-36.5 overflow-hidden flex-row gap-4.5 items-center p-5 border border-[rgba(255,255,255,0.12)] bg-[#151821]"
-          style={{ borderCurve: 'continuous', borderRadius: 14 }}>
-          <View className="flex-1 gap-2">
-            <View className="items-center flex-row flex-wrap gap-2">
-              <Text selectable className="text-white text-xl font-black">
-                Guerreiro
-              </Text>
-              <Text
-                selectable
-                className="overflow-hidden px-2 py-0.5 rounded-lg text-[#b8adff] bg-[rgba(116,92,255,0.25)] text-xs font-extrabold">
-                Nível 6
-              </Text>
-            </View>
-            <Text selectable className="text-white text-sm font-bold">
-              420 / 600 XP
-            </Text>
-            <View className="h-2 overflow-hidden bg-[rgba(0,0,0,0.42)]" style={{ borderRadius: 5 }}>
-              <View
-                className="w-[70%] h-full bg-[#7657ff]"
-                style={{ borderRadius: 5, boxShadow: '0 0 13px rgba(117, 92, 255, 0.84)' }}
-              />
-            </View>
-            <Text selectable className="text-[#c7c9d2]" style={{ fontSize: 13 }}>
-              Próximo nível: 180 XP
-            </Text>
+        {offline ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              padding: 10,
+              borderRadius: 10,
+              backgroundColor: theme.amberTint,
+              borderWidth: 1,
+              borderColor: theme.colors.secondary,
+            }}>
+            <AppText variant="tiny" tone="amber">
+              Modo offline · suas ações serão sincronizadas.
+            </AppText>
           </View>
+        ) : null}
+
+        {error ? (
+          <View
+            style={{
+              padding: 10,
+              borderRadius: 10,
+              backgroundColor: theme.dangerTint,
+              borderWidth: 1,
+              borderColor: theme.colors.destructive,
+            }}>
+            <AppText variant="tiny" tone="danger">
+              {error}
+            </AppText>
+          </View>
+        ) : null}
+
+        <View style={{ gap: 2 }}>
+          <AppText variant="body" tone="secondary">
+            {greeting()}, {data?.profile.displayName?.split(' ')[0] ?? 'herói'}. Um passo pequeno
+            já conta.
+          </AppText>
         </View>
 
-        <View className="flex-row gap-3">
-          <Metric icon={<Flame color="#ff663d" size={27} fill="#ff663d" />} value="8" label="Streak" />
-          <Metric icon={<Coins color="#ffd15a" size={27} fill="#ffd15a" />} value="580" label="Gold" />
-        </View>
+        <LoopStrip
+          planned={todayQuests.length}
+          doneToday={completedToday.length}
+          reflectionDone={Boolean(todayReflection)}
+          onPlan={() => router.push('/(drawer)/quests')}
+          onDo={() => router.push('/(drawer)/quests')}
+          onReflect={() => router.push('/(drawer)/reflection')}
+        />
 
-        <MoodCard />
+        <ProgressionCard />
 
-        <View
-          className="gap-2 min-h-56 p-4 border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.06)]"
-          style={{ borderCurve: 'continuous', borderRadius: 10 }}>
-          <View className="items-center flex-row justify-between">
-            <Text selectable className="text-white text-base font-extrabold">
-              Atributos
-            </Text>
-            <Pressable className="items-center flex-row gap-0.5">
-              <Text className="text-[#aeb3bf]" style={{ fontSize: 13 }}>
-                Detalhes
-              </Text>
-              <ChevronRight color="#aeb3bf" size={17} />
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ gap: 2 }}>
+              <AppText variant="title">Missões de hoje</AppText>
+              <AppText variant="tiny" tone="muted">
+                {questsLoading ? 'Carregando...' : `${todayQuests.length} em aberto`}
+              </AppText>
+            </View>
+            <Pressable
+              onPress={() => router.push('/(drawer)/quests')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+              <AppText variant="caption" tone="secondary">
+                Ver todas
+              </AppText>
+              <ChevronRight color={theme.colors.textSecondary} size={16} />
             </Pressable>
           </View>
-          <AttributeRadar />
+
+          {topQuests.length === 0 ? (
+            <EmptyState
+              icon={<ShieldCheck color={theme.colors.primary} size={22} />}
+              title={completedToday.length > 0 ? 'Tudo feito por hoje' : 'Nenhuma missão ainda'}
+              subtitle={
+                completedToday.length > 0
+                  ? 'Suas missões de hoje já foram concluídas. Descanse ou registre um Power-Up.'
+                  : 'Crie uma missão pequena o suficiente para começar agora.'
+              }
+              action={
+                <Button
+                  label="Criar missão"
+                  onPress={openCreate}
+                  left={<Plus color={theme.colors.primaryForeground} size={18} />}
+                />
+              }
+            />
+          ) : (
+            <View style={{ gap: 10 }}>
+              {topQuests.map((quest) => (
+                <QuestCard
+                  key={quest.id}
+                  quest={quest}
+                  onPress={() => setStartQuest(quest)}
+                  onComplete={() => setCompleteQuest(quest)}
+                />
+              ))}
+            </View>
+          )}
         </View>
 
-        <View className="items-center flex-row justify-between pt-2">
-          <Text selectable className="text-white text-base font-extrabold">
-            Missões prioritárias
-          </Text>
-          <Pressable className="items-center flex-row gap-0.5">
-            <Text className="text-[#aeb3bf]" style={{ fontSize: 13 }}>
-              Ver todas
-            </Text>
-            <ChevronRight color="#aeb3bf" size={17} />
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            padding: 12,
+            borderRadius: 16,
+            borderWidth: 1,
+            borderColor: theme.border,
+            backgroundColor: theme.colors.backgroundElement,
+          }}>
+          <Pressable
+            onPress={() => setPowerUpVisible(true)}
+            style={({ pressed }) => ({
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              minHeight: 48,
+              opacity: pressed ? 0.8 : 1,
+            })}>
+            <View
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 12,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: theme.amberTint,
+              }}>
+              <Zap color={theme.colors.secondary} size={20} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodyStrong">Power-Up</AppText>
+              <AppText variant="tiny" tone="secondary">
+                {usedPowerUps}/{MAX_POWER_UPS_PER_DAY} hoje
+              </AppText>
+            </View>
+            <ChevronRight color={theme.colors.muted} size={17} />
           </Pressable>
+
+          <View style={{ width: 1, height: 34, backgroundColor: theme.borderSubtle }} />
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6 }}>
+            <ShieldCheck color={theme.colors.primary} size={17} />
+            <View>
+              <AppText variant="bodyStrong">{proofs}</AppText>
+              <AppText variant="tiny" tone="muted">
+                provas
+              </AppText>
+            </View>
+          </View>
         </View>
 
-        <View className="gap-1">
-          {MISSIONS.map((mission) => (
-            <MissionRow key={mission.title} {...mission} />
-          ))}
-        </View>
-      </ScrollView>
+        <MusicalMoodCard
+          isConnected={moodData.isConnected}
+          loading={moodData.loading}
+          mood={moodData.mood}
+          onOpenDetail={() => setMoodVisible(true)}
+          onConnect={login}
+        />
+      </Screen>
 
-      <Pressable
-        className="absolute right-5 items-center justify-center w-16 h-16 rounded-full bg-[#684cff]"
-        style={{ bottom: insets.bottom + 18, boxShadow: '0 8px 28px rgba(104, 76, 255, 0.62)' }}
-        hitSlop={8}>
-        <Plus color="#ffffff" size={33} strokeWidth={2.2} />
-      </Pressable>
+      <QuestFormSheet
+        visible={formVisible}
+        quest={editingQuest}
+        onClose={() => {
+          setFormVisible(false);
+          setEditingQuest(null);
+        }}
+      />
+
+      <StartQuestSheet
+        visible={Boolean(startQuest)}
+        quest={startQuest}
+        onClose={() => setStartQuest(null)}
+        onComplete={() => {
+          const quest = startQuest;
+          setStartQuest(null);
+          setCompleteQuest(quest);
+        }}
+      />
+
+      <CompleteQuestSheet
+        visible={Boolean(completeQuest)}
+        quest={completeQuest}
+        onClose={() => setCompleteQuest(null)}
+      />
+
+      <PowerUpSheet visible={powerUpVisible} onClose={() => setPowerUpVisible(false)} />
+
+      <MoodDetailSheet
+        visible={moodVisible}
+        onClose={() => setMoodVisible(false)}
+        mood={moodData.mood}
+        tracks={moodData.tracks}
+      />
+
+      <LevelUpOverlay levelUp={levelUp} onClose={clearLevelUp} />
     </View>
-  );
-}
-
-function AttributeRadar() {
-  return (
-    <View className="items-center self-center justify-center min-h-42 w-full max-w-82.5">
-      <View className="absolute top-0 items-center">
-        <Text selectable className="text-[#cbd0dc] text-xs font-extrabold">
-          SPR
-        </Text>
-        <Text selectable className="text-xl font-black" style={{ color: '#a855ff', lineHeight: 22, fontVariant: ['tabular-nums'] }}>
-          72
-        </Text>
-      </View>
-      <View className="absolute right-1.5 top-18.5 items-center">
-        <Text selectable className="text-[#cbd0dc] text-xs font-extrabold">
-          STR
-        </Text>
-        <Text selectable className="text-xl font-black" style={{ color: '#ff5f62', lineHeight: 22, fontVariant: ['tabular-nums'] }}>
-          75
-        </Text>
-      </View>
-      <View className="absolute items-center" style={{ bottom: -3 }}>
-        <Text selectable className="text-[#cbd0dc] text-xs font-extrabold">
-          VIT
-        </Text>
-        <Text selectable className="text-xl font-black" style={{ color: '#5def91', lineHeight: 22, fontVariant: ['tabular-nums'] }}>
-          80
-        </Text>
-      </View>
-      <View className="absolute left-2 top-18.5 items-center">
-        <Text selectable className="text-[#cbd0dc] text-xs font-extrabold">
-          INT
-        </Text>
-        <Text selectable className="text-xl font-black" style={{ color: '#58b6ff', lineHeight: 22, fontVariant: ['tabular-nums'] }}>
-          68
-        </Text>
-      </View>
-
-      <Svg width="260" height="168" viewBox="0 0 260 168">
-        <Polygon points="130,14 230,84 130,154 30,84" fill="none" stroke="rgba(255,255,255,0.17)" />
-        <Polygon points="130,39 194,84 130,129 66,84" fill="none" stroke="rgba(255,255,255,0.12)" />
-        <Polygon points="130,63 160,84 130,105 100,84" fill="none" stroke="rgba(255,255,255,0.08)" />
-        <Line x1="130" y1="14" x2="130" y2="154" stroke="rgba(255,255,255,0.1)" />
-        <Line x1="30" y1="84" x2="230" y2="84" stroke="rgba(255,255,255,0.1)" />
-        <Polygon points="130,36 210,84 130,135 64,84" fill="rgba(112,92,255,0.26)" stroke="#755cff" strokeWidth="2" />
-        <Polygon points="130,36 210,84 130,135 64,84" fill="rgba(37,201,134,0.22)" stroke="rgba(85, 239, 145, 0.5)" />
-        <Circle cx="130" cy="36" r="4" fill="#a855ff" />
-        <Circle cx="210" cy="84" r="4" fill="#ff6a62" />
-        <Circle cx="130" cy="135" r="4" fill="#5def91" />
-        <Circle cx="64" cy="84" r="4" fill="#58b6ff" />
-      </Svg>
-    </View>
-  );
-}
-
-function MissionRow({
-  icon: Icon,
-  title,
-  subtitle,
-  xp,
-  color,
-}: {
-  icon: ComponentType<{ color: string; size: number; strokeWidth?: number }>;
-  title: string;
-  subtitle: string;
-  xp: string;
-  color: string;
-}) {
-  return (
-    <Pressable
-      className="items-center flex-row gap-3 min-h-14.5 px-4 border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.065)] active:opacity-70"
-      style={{ borderCurve: 'continuous', borderRadius: 10 }}>
-      <View
-        className="items-center justify-center w-9.5 h-9.5 rounded-full border bg-[rgba(0,0,0,0.24)]"
-        style={{ borderColor: `${color}66` }}>
-        <Icon color={color} size={21} strokeWidth={1.9} />
-      </View>
-      <View className="flex-1">
-        <Text selectable className="text-white font-black" style={{ fontSize: 15 }} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text selectable className="text-[#c3c6d0] text-xs" numberOfLines={1}>
-          {subtitle}
-        </Text>
-      </View>
-      <Text selectable className="font-black" style={{ fontSize: 13, color }}>
-        {xp}
-      </Text>
-      <View className="w-5.5 h-5.5 rounded-full border-2" style={{ borderColor: color }} />
-    </Pressable>
   );
 }
