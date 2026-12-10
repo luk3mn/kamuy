@@ -8,6 +8,7 @@ import {
   ListChecks,
   Radar,
   Settings,
+  WifiOff,
 } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import { Image, Pressable, View } from 'react-native';
@@ -34,6 +35,7 @@ type HeroDrawerContentProps = {
   displayName?: string | null;
   level: number;
   rank: string;
+  offline?: boolean;
 };
 
 export function HeroDrawerContent({
@@ -42,6 +44,7 @@ export function HeroDrawerContent({
   displayName,
   level,
   rank,
+  offline = false,
 }: HeroDrawerContentProps) {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -108,6 +111,25 @@ export function HeroDrawerContent({
             </AppText>
           </View>
         </View>
+
+        {offline ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              padding: 10,
+              borderRadius: 12,
+              backgroundColor: theme.amberTint,
+              borderWidth: 1,
+              borderColor: theme.colors.secondary,
+            }}>
+            <WifiOff color={theme.colors.secondary} size={14} />
+            <AppText variant="tiny" tone="amber" style={{ flex: 1 }}>
+              Modo offline · suas ações serão sincronizadas.
+            </AppText>
+          </View>
+        ) : null}
 
         <View style={{ gap: 6 }}>
           {MAIN_ITEMS.map((item) => {

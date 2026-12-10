@@ -7,7 +7,7 @@ import { Drawer } from 'expo-router/drawer';
 export default function DrawerLayout() {
   const segments = useSegments();
   const theme = useAppTheme();
-  const { data } = usePlayer();
+  const { data, offline } = usePlayer();
 
   const lastSegment = segments[segments.length - 1];
   const activeRoute =
@@ -22,6 +22,7 @@ export default function DrawerLayout() {
           displayName={data?.profile.displayName ?? null}
           level={data?.progression.level ?? 1}
           rank={data?.progression.rankTitle ?? 'Iniciante'}
+          offline={offline}
         />
       )}
       screenOptions={{

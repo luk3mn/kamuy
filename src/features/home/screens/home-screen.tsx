@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
 import { useSpotifyAuthContext } from '@/features/auth/store/spotify-auth.context';
-import { LoopStrip } from '@/features/home/components/loop-strip';
 import { ProgressionCard } from '@/features/home/components/progression-card';
 import { MoodDetailSheet } from '@/features/mood/components/mood-detail-sheet';
 import { MusicalMoodCard } from '@/features/mood/components/musical-mood-card';
@@ -20,7 +19,6 @@ import { StartQuestSheet } from '@/features/quests/components/start-quest-sheet'
 import { useTodayQuests } from '@/features/quests/hooks';
 import { powerUpsUsedToday } from '@/features/quests/mutations';
 import type { Quest } from '@/features/quests/types';
-import { useReflections } from '@/features/reflection/hooks';
 import { greeting } from '@/lib/date';
 import { useAppTheme } from '@/theme/use-app-theme';
 import { useRouter } from 'expo-router';
@@ -32,10 +30,9 @@ export default function HomeScreen() {
   const theme = useAppTheme();
   const router = useRouter();
   const { login } = useSpotifyAuthContext();
-  const { uid, data, loading, offline, error, levelUp, clearLevelUp } = usePlayer();
+  const { uid, data, loading, error, levelUp, clearLevelUp } = usePlayer();
 
   const { todayQuests, completedToday, loading: questsLoading } = useTodayQuests(uid);
-  const { todayReflection } = useReflections(uid, 7);
   const moodData = useMoodData();
 
   const [formVisible, setFormVisible] = useState(false);
@@ -77,24 +74,6 @@ export default function HomeScreen() {
       <Screen>
         <ScreenHeader title="Hero's Hub" streak={data?.streak.currentStreak ?? 0} />
 
-        {offline ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              padding: 10,
-              borderRadius: 10,
-              backgroundColor: theme.amberTint,
-              borderWidth: 1,
-              borderColor: theme.colors.secondary,
-            }}>
-            <AppText variant="tiny" tone="amber">
-              Modo offline · suas ações serão sincronizadas.
-            </AppText>
-          </View>
-        ) : null}
-
         {error ? (
           <View
             style={{
@@ -116,15 +95,6 @@ export default function HomeScreen() {
             já conta.
           </AppText>
         </View>
-
-        <LoopStrip
-          planned={todayQuests.length}
-          doneToday={completedToday.length}
-          reflectionDone={Boolean(todayReflection)}
-          onPlan={() => router.push('/(drawer)/quests')}
-          onDo={() => router.push('/(drawer)/quests')}
-          onReflect={() => router.push('/(drawer)/reflection')}
-        />
 
         <ProgressionCard />
 
