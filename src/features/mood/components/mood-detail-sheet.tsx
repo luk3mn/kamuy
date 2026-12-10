@@ -78,36 +78,51 @@ export function MoodDetailSheet({ visible, onClose, mood, tracks }: MoodDetailSh
             <AppText variant="caption" style={{ fontFamily: 'Sora_600SemiBold' }}>
               Últimas músicas
             </AppText>
-            {tracks.slice(0, 5).map((track) => (
-              <View key={track.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                {track.album.images[0]?.url ? (
-                  <Image
-                    source={{ uri: track.album.images[0].url }}
-                    style={{ width: 38, height: 38, borderRadius: 8 }}
-                  />
-                ) : (
+            {tracks
+              .filter((track): track is SpotifyTrack => Boolean(track))
+              .slice(0, 5)
+              .map((track, index) => {
+                const imageUrl = track.album?.images?.[0]?.url;
+                const artistNames = Array.isArray(track.artists)
+                  ? track.artists
+                      .map((artist) => artist?.name)
+                      .filter(Boolean)
+                      .join(', ')
+                  : '';
+
+                return (
                   <View
-                    style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: 8,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: theme.colors.backgroundElement,
-                    }}>
-                    <Music2 color={theme.colors.textSecondary} size={18} />
+                    key={track.id ?? `${track.name ?? 'track'}-${index}`}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    {imageUrl ? (
+                      <Image
+                        source={{ uri: imageUrl }}
+                        style={{ width: 38, height: 38, borderRadius: 8 }}
+                      />
+                    ) : (
+                      <View
+                        style={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 8,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: theme.colors.backgroundElement,
+                        }}>
+                        <Music2 color={theme.colors.textSecondary} size={18} />
+                      </View>
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <AppText variant="bodyStrong" numberOfLines={1}>
+                        {track.name ?? 'Música sem nome'}
+                      </AppText>
+                      <AppText variant="tiny" tone="secondary" numberOfLines={1}>
+                        {artistNames || 'Artista desconhecido'}
+                      </AppText>
+                    </View>
                   </View>
-                )}
-                <View style={{ flex: 1 }}>
-                  <AppText variant="bodyStrong" numberOfLines={1}>
-                    {track.name}
-                  </AppText>
-                  <AppText variant="tiny" tone="secondary" numberOfLines={1}>
-                    {track.artists.map((artist) => artist.name).join(', ')}
-                  </AppText>
-                </View>
-              </View>
-            ))}
+                );
+              })}
             {tracks.length === 0 ? (
               <AppText variant="caption" tone="muted">
                 Nenhuma música recente encontrada.
