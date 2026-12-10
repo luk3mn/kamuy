@@ -1,5 +1,6 @@
 import { AppText } from '@/components/ui/app-text';
 import { MoodMatrix } from '@/features/mood/components/mood-matrix';
+import { moodName } from '@/features/mood/mood';
 import type { MoodSnapshot } from '@/features/player/types';
 import { useAppTheme } from '@/theme/use-app-theme';
 import { ChevronRight, Music2 } from 'lucide-react-native';
@@ -70,7 +71,7 @@ export function MusicalMoodCard({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="h2">
-            {loading ? 'Lendo o dia...' : (mood?.moodName ?? 'Sem dados hoje')}
+            {loading ? 'Lendo o dia...' : mood ? moodName(mood.moodKey) : 'Sem dados hoje'}
           </AppText>
           <AppText variant="tiny" tone="secondary">
             {mood

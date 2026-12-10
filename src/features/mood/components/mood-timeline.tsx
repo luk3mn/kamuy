@@ -4,6 +4,7 @@ import { usePlayer } from '@/features/player/provider';
 import { lastNDays, weekdayLetter } from '@/lib/date';
 import { useAppTheme } from '@/theme/use-app-theme';
 import { View } from 'react-native';
+import { moodName } from '../mood';
 
 export function MoodTimeline() {
   const theme = useAppTheme();
@@ -46,7 +47,7 @@ export function MoodTimeline() {
                   borderColor: mood ? theme.colors.primary : theme.borderSubtle,
                 }}>
                 <AppText variant="tiny" tone={mood ? 'primary' : 'muted'}>
-                  {mood ? mood.moodName.slice(0, 3) : '—'}
+                  {mood ? moodName(mood.moodKey).slice(0, 3) : '—'}
                 </AppText>
               </View>
               <AppText variant="tiny" tone="muted">

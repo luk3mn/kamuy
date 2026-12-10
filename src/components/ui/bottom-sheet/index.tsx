@@ -26,6 +26,7 @@ export type BottomSheetProps = {
   footer?: ReactNode;
   contentPadding?: BottomSheetContentPadding;
   containerColor?: ColorValue;
+  /** Height as points or percent of window (e.g. "60%"). */
   maxHeight?: string | number;
   dismissOnBackdrop?: boolean;
 };
@@ -63,7 +64,7 @@ export function BottomSheet({
   footer,
   contentPadding,
   containerColor,
-  maxHeight = "88%",
+  maxHeight = "60%",
   dismissOnBackdrop = true,
 }: BottomSheetProps) {
   const theme = useAppTheme();
@@ -98,8 +99,7 @@ export function BottomSheet({
   return (
     <Sheet
       ref={sheetRef}
-      enableDynamicSizing
-      maxDynamicContentSize={maxHeight}
+      snapPoints={[maxHeight]}
       onClose={handleClose}
       dismissOnBackdropPress={dismissOnBackdrop}
       backgroundColor={

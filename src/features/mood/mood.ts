@@ -1,15 +1,15 @@
 import type { Feeling, MoodKey, MoodLevel, MoodSnapshot } from '@/features/player/types';
 
 export const MOOD_NAMES: Record<MoodKey, string> = {
-  'high-low': 'Serena',
+  'high-low': 'Sereno',
   'high-mid': 'Leve',
-  'high-high': 'Animada',
-  'mid-low': 'Calma',
-  'mid-mid': 'Equilibrada',
-  'mid-high': 'Dinâmica',
-  'low-low': 'Introspectiva',
-  'low-mid': 'Reflexiva',
-  'low-high': 'Intensa',
+  'high-high': 'Animado',
+  'mid-low': 'Calmo',
+  'mid-mid': 'Equilibrado',
+  'mid-high': 'Dinâmico',
+  'low-low': 'Introspectivo',
+  'low-mid': 'Reflexivo',
+  'low-high': 'Intenso',
 };
 
 export const MOOD_ABBR: Record<MoodKey, string> = {

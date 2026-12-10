@@ -1,7 +1,7 @@
 import { AppText } from '@/components/ui/app-text';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { MoodMatrix } from '@/features/mood/components/mood-matrix';
-import { formatFeature } from '@/features/mood/mood';
+import { formatFeature, moodName } from '@/features/mood/mood';
 import type { MoodSnapshot } from '@/features/player/types';
 import type { SpotifyTrack } from '@/features/songs/types';
 import { useAppTheme } from '@/theme/use-app-theme';
@@ -42,7 +42,7 @@ export function MoodDetailSheet({ visible, onClose, mood, tracks }: MoodDetailSh
               <AppText variant="tiny" tone="muted">
                 HOJE SOOU
               </AppText>
-              <AppText variant="h2">{mood.moodName}</AppText>
+              <AppText variant="h2">{moodName(mood.moodKey)}</AppText>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 2 }}>
               <AppText variant="tiny" tone="secondary">
