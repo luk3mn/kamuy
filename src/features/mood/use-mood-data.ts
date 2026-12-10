@@ -1,6 +1,7 @@
 import { useAuthStore } from '@/features/auth/store/auth.store';
 import { useRecentlyPlayedTracksWithAudioFeatures } from '@/features/songs/hooks/use-songs';
 import type { SpotifyTrack } from '@/features/songs/types';
+import { dateKey } from '@/lib/date';
 import { useMemo } from 'react';
 import { useMoodSync } from './hooks';
 import { classifyMood } from './mood';
@@ -13,8 +14,14 @@ export type RecentTrack = {
 export function useMoodData() {
   const isConnected = useAuthStore((s) => s.isSpotifyConnected);
   const query = useRecentlyPlayedTracksWithAudioFeatures(isConnected);
-  const items = query.data?.items ?? [];
+  const allItems = query.data?.items ?? [];
   const audioFeatures = query.data?.audioFeatures ?? {};
+  const today = dateKey();
+  const todayItems = allItems.filter((item) => {
+    const playedAt = (item as any)?.played_at;
+    return typeof playedAt === 'string' && playedAt.slice(0, 10) === today;
+  });
+  const items = todayItems.length > 0 ? todayItems : allItems;
 
   const features = useMemo(
     () =>

@@ -189,11 +189,23 @@ export default function ReflectionScreen() {
         <ScaleRow label="Dificuldade real" value={actual} onChange={setActual} />
       </View>
 
-      <View style={{ gap: 8 }}>
-        <AppText variant="caption" style={{ fontFamily: 'Sora_600SemiBold' }}>
-          Como você se sente?
-        </AppText>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
+      <View
+        style={{
+          borderRadius: 16,
+          borderWidth: 1,
+          borderColor: theme.border,
+          backgroundColor: theme.colors.backgroundElement,
+          padding: 14,
+          gap: 12,
+        }}>
+        <View style={{ gap: 2 }}>
+          <AppText variant="subtitle">Como você se sente?</AppText>
+          <AppText variant="tiny" tone="muted">
+            Compare seu sentimento com o humor musical do dia.
+          </AppText>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
           {FEELINGS.map((item) => (
             <Chip
               key={item.id}
@@ -203,44 +215,45 @@ export default function ReflectionScreen() {
             />
           ))}
         </View>
-      </View>
 
-      <Pressable
-        onPress={() => setMoodVisible(true)}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          padding: 14,
-          borderRadius: 16,
-          borderWidth: 1,
-          borderColor: theme.border,
-          backgroundColor: theme.colors.backgroundElement,
-        }}>
-        <View
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 11,
+        <Pressable
+          onPress={() => setMoodVisible(true)}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
             alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: theme.primaryTint,
-          }}>
-          <Music2 color={theme.colors.primary} size={18} />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="bodyStrong">
-            {moodData.isConnected ? moodName(moodData.mood?.moodKey) : 'Spotify desconectado'}
-          </AppText>
-          <AppText variant="tiny" tone="secondary">
-            {moodData.isConnected
-              ? contrastLabel(moodData.mood, feeling)
-              : 'Conecte para comparar música e sentimento.'}
-          </AppText>
-        </View>
-        <MoodMatrix activeKey={moodData.mood?.moodKey ?? null} variant="compact" />
-        <ChevronRight color={theme.colors.muted} size={16} />
-      </Pressable>
+            gap: 10,
+            padding: 12,
+            borderRadius: 12,
+            backgroundColor: theme.colors.background,
+            borderWidth: 1,
+            borderColor: theme.borderSubtle,
+            opacity: pressed ? 0.8 : 1,
+          })}>
+          <View
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 10,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: theme.primaryTint,
+            }}>
+            <Music2 color={theme.colors.primary} size={17} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="bodyStrong">
+              {moodData.isConnected ? moodName(moodData.mood?.moodKey) : 'Spotify desconectado'}
+            </AppText>
+            <AppText variant="tiny" tone="secondary">
+              {moodData.isConnected
+                ? contrastLabel(moodData.mood, feeling)
+                : 'Conecte para comparar música e sentimento.'}
+            </AppText>
+          </View>
+          <MoodMatrix activeKey={moodData.mood?.moodKey ?? null} variant="compact" />
+          <ChevronRight color={theme.colors.muted} size={16} />
+        </Pressable>
+      </View>
 
       {error ? (
         <AppText variant="caption" tone="danger">

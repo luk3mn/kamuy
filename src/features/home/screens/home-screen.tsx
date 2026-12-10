@@ -19,6 +19,7 @@ import { StartQuestSheet } from '@/features/quests/components/start-quest-sheet'
 import { useTodayQuests } from '@/features/quests/hooks';
 import { powerUpsUsedToday } from '@/features/quests/mutations';
 import type { Quest } from '@/features/quests/types';
+import { useReflections } from '@/features/reflection/hooks';
 import { greeting } from '@/lib/date';
 import { useAppTheme } from '@/theme/use-app-theme';
 import { useRouter } from 'expo-router';
@@ -33,6 +34,7 @@ export default function HomeScreen() {
   const { uid, data, loading, error, levelUp, clearLevelUp } = usePlayer();
 
   const { todayQuests, completedToday, loading: questsLoading } = useTodayQuests(uid);
+  const { todayReflection } = useReflections(uid, 7);
   const moodData = useMoodData();
 
   const [formVisible, setFormVisible] = useState(false);
@@ -97,6 +99,30 @@ export default function HomeScreen() {
         </View>
 
         <ProgressionCard />
+
+        <Pressable
+          onPress={() => router.push('/(drawer)/reflection')}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            padding: 12,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: todayReflection ? theme.border : theme.colors.primary,
+            backgroundColor: todayReflection ? theme.colors.backgroundElement : theme.primaryTint,
+            opacity: pressed ? 0.8 : 1,
+          })}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="bodyStrong">
+              {todayReflection ? 'Reflexão de hoje feita' : 'Reflexão de hoje pendente'}
+            </AppText>
+            <AppText variant="tiny" tone="secondary">
+              {todayReflection ? 'Você pode revisar ou ajustar.' : 'Feche o loop com 3 perguntas rápidas.'}
+            </AppText>
+          </View>
+          <ChevronRight color={todayReflection ? theme.colors.muted : theme.colors.primary} size={18} />
+        </Pressable>
 
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

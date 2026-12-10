@@ -7,7 +7,7 @@ import { AudioFeatures, ReccoBeatsResponse, SpotifyRecentlyPlayedItem } from "..
 export const playerService = {
   getRecentlyPlayedTracks: () =>
     apiClient.get<SpotifyCursorPaginatedResponse<SpotifyRecentlyPlayedItem>>(
-      '/me/player/recently-played'
+      '/me/player/recently-played?limit=50'
     ),
 };
 

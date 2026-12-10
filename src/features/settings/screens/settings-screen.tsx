@@ -7,6 +7,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store';
 import { useSpotifyAuthContext } from '@/features/auth/store/spotify-auth.context';
 import { usePlayer } from '@/features/player/provider';
 import type { ThemePreference } from '@/features/player/types';
+import { DEFAULT_REMINDERS, formatTime, syncReminders } from '@/features/reminders/reminders';
 import { firestore, userRef } from '@/lib/firestore';
 import { useAppTheme } from '@/theme/use-app-theme';
 import { ThemeMode } from '@/shared/ui/organisms/theme-switch/types';
@@ -42,12 +43,24 @@ export default function SettingsScreen() {
 
   const [themePref, setThemePref] = useState<ThemePreference>(data?.settings.theme ?? 'dark');
   const [reminders, setReminders] = useState(data?.settings.reminders ?? true);
+  const [planHour, setPlanHour] = useState(data?.settings.reminderPlanHour ?? DEFAULT_REMINDERS.planHour);
+  const [planMinute, setPlanMinute] = useState(data?.settings.reminderPlanMinute ?? DEFAULT_REMINDERS.planMinute);
+  const [reflectHour, setReflectHour] = useState(data?.settings.reminderReflectHour ?? DEFAULT_REMINDERS.reflectHour);
+  const [reflectMinute, setReflectMinute] = useState(data?.settings.reminderReflectMinute ?? DEFAULT_REMINDERS.reflectMinute);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (data?.settings.theme) setThemePref(data.settings.theme);
     setReminders(data?.settings.reminders ?? true);
-  }, [data?.settings.theme, data?.settings.reminders]);
+    setPlanHour(data?.settings.reminderPlanHour ?? DEFAULT_REMINDERS.planHour);
+    setPlanMinute(data?.settings.reminderPlanMinute ?? DEFAULT_REMINDERS.planMinute);
+    setReflectHour(data?.settings.reminderReflectHour ?? DEFAULT_REMINDERS.reflectHour);
+    setReflectMinute(data?.settings.reminderReflectMinute ?? DEFAULT_REMINDERS.reflectMinute);
+  }, [data?.settings.theme, data?.settings.reminders, data?.settings.reminderPlanHour, data?.settings.reminderPlanMinute, data?.settings.reminderReflectHour, data?.settings.reminderReflectMinute]);
+
+  useEffect(() => {
+    void syncReminders({ enabled: reminders, planHour, planMinute, reflectHour, reflectMinute });
+  }, [reminders, planHour, planMinute, reflectHour, reflectMinute]);
 
   const applyTheme = async (value: ThemePreference) => {
     setThemePref(value);
@@ -65,10 +78,44 @@ export default function SettingsScreen() {
     }
   };
 
+  const persistReminderSettings = async (next: {
+    reminders?: boolean;
+    reminderPlanHour?: number;
+    reminderPlanMinute?: number;
+    reminderReflectHour?: number;
+    reminderReflectMinute?: number;
+  }) => {
+    if (!uid) return;
+    const patch: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(next)) patch[`settings.${k}`] = v;
+    await firestore.updateDoc(userRef(uid), patch).catch(() => undefined);
+  };
+
   const toggleReminders = async (value: boolean) => {
     setReminders(value);
-    if (uid) {
-      await firestore.updateDoc(userRef(uid), { 'settings.reminders': value }).catch(() => undefined);
+    await persistReminderSettings({ reminders: value });
+  };
+
+  const adjustTime = async (
+    kind: 'plan' | 'reflect',
+    field: 'hour' | 'minute',
+    delta: number,
+  ) => {
+    const hour = kind === 'plan' ? planHour : reflectHour;
+    const minute = kind === 'plan' ? planMinute : reflectMinute;
+    let nextHour = hour;
+    let nextMinute = minute;
+    if (field === 'hour') nextHour = (hour + delta + 24) % 24;
+    else nextMinute = (minute + delta + 60) % 60;
+
+    if (kind === 'plan') {
+      setPlanHour(nextHour);
+      setPlanMinute(nextMinute);
+      await persistReminderSettings({ reminderPlanHour: nextHour, reminderPlanMinute: nextMinute });
+    } else {
+      setReflectHour(nextHour);
+      setReflectMinute(nextMinute);
+      await persistReminderSettings({ reminderReflectHour: nextHour, reminderReflectMinute: nextMinute });
     }
   };
 
@@ -269,11 +316,36 @@ export default function SettingsScreen() {
             <View style={{ flex: 1, gap: 2 }}>
               <AppText variant="bodyStrong">Lembretes</AppText>
               <AppText variant="tiny" tone="muted">
-                Um toque gentil para fechar o loop.
+                Um toque de manhã para planejar e à noite para refletir.
               </AppText>
             </View>
             <Toggle value={reminders} onValueChange={toggleReminders} />
           </View>
+
+          {reminders ? (
+            <>
+              <View style={{ height: 1, backgroundColor: theme.borderSubtle }} />
+              <TimeRow
+                label="Planejar"
+                hour={planHour}
+                minute={planMinute}
+                onMinusHour={() => adjustTime('plan', 'hour', -1)}
+                onPlusHour={() => adjustTime('plan', 'hour', 1)}
+                onMinusMinute={() => adjustTime('plan', 'minute', -5)}
+                onPlusMinute={() => adjustTime('plan', 'minute', 5)}
+              />
+              <View style={{ height: 1, backgroundColor: theme.borderSubtle }} />
+              <TimeRow
+                label="Refletir"
+                hour={reflectHour}
+                minute={reflectMinute}
+                onMinusHour={() => adjustTime('reflect', 'hour', -1)}
+                onPlusHour={() => adjustTime('reflect', 'hour', 1)}
+                onMinusMinute={() => adjustTime('reflect', 'minute', -5)}
+                onPlusMinute={() => adjustTime('reflect', 'minute', 5)}
+              />
+            </>
+          ) : null}
 
           <View style={{ height: 1, backgroundColor: theme.borderSubtle }} />
 
@@ -320,5 +392,59 @@ export default function SettingsScreen() {
         Kamuy 2.0.0 (MVP) · offline-first
       </AppText>
     </Screen>
+  );
+}
+
+function TimeRow({
+  label,
+  hour,
+  minute,
+  onMinusHour,
+  onPlusHour,
+  onMinusMinute,
+  onPlusMinute,
+}: {
+  label: string;
+  hour: number;
+  minute: number;
+  onMinusHour: () => void;
+  onPlusHour: () => void;
+  onMinusMinute: () => void;
+  onPlusMinute: () => void;
+}) {
+  const theme = useAppTheme();
+  const Btn = ({ text, onPress }: { text: string; onPress: () => void }) => (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: 30,
+        height: 30,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.colors.background,
+        borderWidth: 1,
+        borderColor: theme.borderSubtle,
+        opacity: pressed ? 0.7 : 1,
+      })}>
+      <AppText variant="caption">{text}</AppText>
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="body">{label}</AppText>
+        <AppText variant="tiny" tone="muted">
+          {formatTime(hour, minute)}
+        </AppText>
+      </View>
+      <Btn text="-" onPress={onMinusHour} />
+      <AppText variant="caption" tone="muted">h</AppText>
+      <Btn text="+" onPress={onPlusHour} />
+      <View style={{ width: 6 }} />
+      <Btn text="-" onPress={onMinusMinute} />
+      <AppText variant="caption" tone="muted">m</AppText>
+      <Btn text="+" onPress={onPlusMinute} />
+    </View>
   );
 }

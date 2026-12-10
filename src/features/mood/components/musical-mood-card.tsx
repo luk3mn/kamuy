@@ -75,7 +75,7 @@ export function MusicalMoodCard({
           </AppText>
           <AppText variant="tiny" tone="secondary">
             {mood
-              ? `${mood.songsAnalyzed} músicas · um retrato do dia`
+              ? `${mood.songsAnalyzed} músicas recentes · retrato do dia`
               : 'Ouça algo no Spotify e volte mais tarde.'}
           </AppText>
         </View>

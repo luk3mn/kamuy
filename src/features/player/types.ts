@@ -67,6 +67,10 @@ export interface MoodSnapshot {
 export interface UserSettings {
   theme: ThemePreference;
   reminders: boolean;
+  reminderPlanHour?: number;
+  reminderPlanMinute?: number;
+  reminderReflectHour?: number;
+  reminderReflectMinute?: number;
 }
 
 export interface UserDoc {

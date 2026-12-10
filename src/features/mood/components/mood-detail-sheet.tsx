@@ -24,7 +24,7 @@ export function MoodDetailSheet({ visible, onClose, mood, tracks }: MoodDetailSh
       visible={visible}
       onClose={onClose}
       title="Humor musical"
-      subtitle="Um retrato do dia, não do último som.">
+      subtitle="Um retrato das músicas recentes de hoje.">
       {mood ? (
         <>
           <View

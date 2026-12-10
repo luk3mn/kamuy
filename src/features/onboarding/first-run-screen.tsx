@@ -117,7 +117,7 @@ export function FirstRunScreen() {
         />
         <Field
           label="Versão mínima"
-          placeholder="Ex.: 5 minutos de flexão"
+          placeholder="Ex.: 5 minutos de flexões"
           value={minimumAction}
           onChangeText={setMinimumAction}
           maxLength={120}

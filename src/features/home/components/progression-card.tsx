@@ -2,7 +2,6 @@ import { AppText } from '@/components/ui/app-text';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { usePlayer } from '@/features/player/provider';
 import { useAppTheme } from '@/theme/use-app-theme';
-import { Flame } from 'lucide-react-native';
 import { View } from 'react-native';
 
 export function ProgressionCard() {
@@ -27,28 +26,19 @@ export function ProgressionCard() {
         padding: 16,
         gap: 12,
       }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View
-            style={{
-              paddingHorizontal: 10,
-              paddingVertical: 4,
-              borderRadius: 8,
-              backgroundColor: theme.primaryTint,
-            }}>
-            <AppText variant="label" tone="primary">
-              NV {String(level).padStart(2, '0')}
-            </AppText>
-          </View>
-          <AppText variant="subtitle">{rank}</AppText>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Flame color={theme.colors.secondary} size={14} />
-          <AppText variant="caption" tone="amber">
-            {streak} dias
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View
+          style={{
+            paddingHorizontal: 10,
+            paddingVertical: 4,
+            borderRadius: 8,
+            backgroundColor: theme.primaryTint,
+          }}>
+          <AppText variant="label" tone="primary">
+            NV {String(level).padStart(2, '0')}
           </AppText>
         </View>
+        <AppText variant="subtitle">{rank}</AppText>
       </View>
 
       <View style={{ gap: 6 }}>
@@ -63,14 +53,11 @@ export function ProgressionCard() {
         <ProgressBar value={currentXp} max={nextLevelXp} height={10} />
       </View>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      {streak === 0 && (data?.stats.proofsCount ?? 0) > 0 ? (
         <AppText variant="tiny" tone="muted">
-          XP total
+          Sequência pausada. Um passo pequeno hoje já recomeça.
         </AppText>
-        <AppText variant="tiny" tone="secondary">
-          {totalXp} XP
-        </AppText>
-      </View>
+      ) : null}
     </View>
   );
 }

@@ -11,6 +11,7 @@ import { ActivityIndicator, StatusBar, View, useColorScheme } from 'react-native
 import { useSpotifyAuth } from '@/features/auth/hooks/use-spotify-auth';
 import { SpotifyAuthContext } from '@/features/auth/store/spotify-auth.context';
 import { PlayerProvider, usePlayer } from '@/features/player/provider';
+import { DEFAULT_REMINDERS, syncReminders } from '@/features/reminders/reminders';
 import '@/global.css';
 import {
   ThemeMode,
@@ -90,6 +91,23 @@ function ThemeSync() {
 
     if (next !== theme) setTheme(next);
   }, [data?.settings.theme, colorScheme, theme, setTheme]);
+
+  useEffect(() => {
+    const s = data?.settings;
+    void syncReminders({
+      enabled: s?.reminders ?? DEFAULT_REMINDERS.enabled,
+      planHour: s?.reminderPlanHour ?? DEFAULT_REMINDERS.planHour,
+      planMinute: s?.reminderPlanMinute ?? DEFAULT_REMINDERS.planMinute,
+      reflectHour: s?.reminderReflectHour ?? DEFAULT_REMINDERS.reflectHour,
+      reflectMinute: s?.reminderReflectMinute ?? DEFAULT_REMINDERS.reflectMinute,
+    });
+  }, [
+    data?.settings?.reminders,
+    data?.settings?.reminderPlanHour,
+    data?.settings?.reminderPlanMinute,
+    data?.settings?.reminderReflectHour,
+    data?.settings?.reminderReflectMinute,
+  ]);
 
   return null;
 }
