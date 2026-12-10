@@ -78,21 +78,33 @@ export function MoodDetailSheet({ visible, onClose, mood, tracks }: MoodDetailSh
             <AppText variant="caption" style={{ fontFamily: 'Sora_600SemiBold' }}>
               Últimas músicas
             </AppText>
-            {tracks
-              .filter((track): track is SpotifyTrack => Boolean(track))
+            {(Array.isArray(tracks) ? tracks : [])
+              .filter((track): track is SpotifyTrack => Boolean(track && typeof track === 'object'))
               .slice(0, 5)
               .map((track, index) => {
-                const imageUrl = track.album?.images?.[0]?.url;
-                const artistNames = Array.isArray(track.artists)
-                  ? track.artists
-                      .map((artist) => artist?.name)
-                      .filter(Boolean)
-                      .join(', ')
-                  : '';
+                const albumImages = Array.isArray((track as any).album?.images)
+                  ? ((track as any).album.images as Array<{ url?: unknown }>)
+                  : [];
+                const rawUrl = albumImages[0]?.url;
+                const imageUrl = typeof rawUrl === 'string' && rawUrl.length > 0 ? rawUrl : null;
+                const artists = Array.isArray((track as any).artists) ? (track as any).artists : [];
+                const artistNames = artists
+                  .map((artist: any) => (typeof artist?.name === 'string' ? artist.name : null))
+                  .filter((name: string | null): name is string => Boolean(name))
+                  .join(', ');
+                const trackName =
+                  typeof (track as any).name === 'string' && (track as any).name.trim().length > 0
+                    ? (track as any).name
+                    : 'Música sem nome';
+                const rawId = (track as any).id;
+                const trackKey =
+                  typeof rawId === 'string' || typeof rawId === 'number'
+                    ? String(rawId)
+                    : `${trackName}-${index}`;
 
                 return (
                   <View
-                    key={track.id ?? `${track.name ?? 'track'}-${index}`}
+                    key={trackKey}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     {imageUrl ? (
                       <Image
@@ -114,7 +126,7 @@ export function MoodDetailSheet({ visible, onClose, mood, tracks }: MoodDetailSh
                     )}
                     <View style={{ flex: 1 }}>
                       <AppText variant="bodyStrong" numberOfLines={1}>
-                        {track.name ?? 'Música sem nome'}
+                        {trackName}
                       </AppText>
                       <AppText variant="tiny" tone="secondary" numberOfLines={1}>
                         {artistNames || 'Artista desconhecido'}
@@ -123,7 +135,7 @@ export function MoodDetailSheet({ visible, onClose, mood, tracks }: MoodDetailSh
                   </View>
                 );
               })}
-            {tracks.length === 0 ? (
+            {!Array.isArray(tracks) || tracks.filter(Boolean).length === 0 ? (
               <AppText variant="caption" tone="muted">
                 Nenhuma música recente encontrada.
               </AppText>

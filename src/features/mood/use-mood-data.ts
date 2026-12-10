@@ -23,7 +23,10 @@ export function useMoodData() {
   const mood = useMemo(() => classifyMood(features), [features]);
   useMoodSync(mood);
 
-  const tracks: SpotifyTrack[] = useMemo(() => items.map((item) => item.track), [items]);
+  const tracks: SpotifyTrack[] = useMemo(
+    () => items.map((item) => item?.track).filter((track): track is SpotifyTrack => Boolean(track)),
+    [items]
+  );
 
   return {
     isConnected,
