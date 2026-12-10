@@ -7,12 +7,13 @@ import type { SpotifyTrack } from '@/features/songs/types';
 import { useAppTheme } from '@/theme/use-app-theme';
 import { Music2 } from 'lucide-react-native';
 import { Image, View } from 'react-native';
+import type { RecentTrack } from '../use-mood-data';
 
 interface MoodDetailSheetProps {
   visible: boolean;
   onClose: () => void;
   mood: MoodSnapshot | null;
-  tracks: SpotifyTrack[];
+  tracks: RecentTrack[];
 }
 
 export function MoodDetailSheet({ visible, onClose, mood, tracks }: MoodDetailSheetProps) {
@@ -79,28 +80,33 @@ export function MoodDetailSheet({ visible, onClose, mood, tracks }: MoodDetailSh
               Últimas músicas
             </AppText>
             {(Array.isArray(tracks) ? tracks : [])
-              .filter((track): track is SpotifyTrack => Boolean(track && typeof track === 'object'))
+              .filter((entry): entry is RecentTrack => Boolean(entry?.track && typeof entry.track === 'object'))
               .slice(0, 5)
-              .map((track, index) => {
-                const albumImages = Array.isArray((track as any).album?.images)
-                  ? ((track as any).album.images as Array<{ url?: unknown }>)
+              .map((entry, index) => {
+                const track = entry.track as any;
+                const albumImages = Array.isArray(track?.album?.images)
+                  ? (track.album.images as Array<{ url?: unknown }>)
                   : [];
                 const rawUrl = albumImages[0]?.url;
                 const imageUrl = typeof rawUrl === 'string' && rawUrl.length > 0 ? rawUrl : null;
-                const artists = Array.isArray((track as any).artists) ? (track as any).artists : [];
+                const artists = Array.isArray(track?.artists) ? track.artists : [];
                 const artistNames = artists
                   .map((artist: any) => (typeof artist?.name === 'string' ? artist.name : null))
                   .filter((name: string | null): name is string => Boolean(name))
                   .join(', ');
                 const trackName =
-                  typeof (track as any).name === 'string' && (track as any).name.trim().length > 0
-                    ? (track as any).name
+                  typeof track?.name === 'string' && track.name.trim().length > 0
+                    ? track.name
                     : 'Música sem nome';
-                const rawId = (track as any).id;
+                const rawId = track?.id;
                 const trackKey =
                   typeof rawId === 'string' || typeof rawId === 'number'
                     ? String(rawId)
                     : `${trackName}-${index}`;
+                const playCount =
+                  typeof entry.playCount === 'number' && entry.playCount > 1
+                    ? entry.playCount
+                    : null;
 
                 return (
                   <View
@@ -132,10 +138,28 @@ export function MoodDetailSheet({ visible, onClose, mood, tracks }: MoodDetailSh
                         {artistNames || 'Artista desconhecido'}
                       </AppText>
                     </View>
+                    {playCount ? (
+                      <View
+                        style={{
+                          minWidth: 28,
+                          height: 22,
+                          paddingHorizontal: 6,
+                          borderRadius: 11,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: theme.primaryTint,
+                          borderWidth: 1,
+                          borderColor: theme.borderSubtle,
+                        }}>
+                        <AppText variant="tiny" tone="primary">
+                          {playCount}x
+                        </AppText>
+                      </View>
+                    ) : null}
                   </View>
                 );
               })}
-            {!Array.isArray(tracks) || tracks.filter(Boolean).length === 0 ? (
+            {!Array.isArray(tracks) || tracks.filter((entry) => Boolean((entry as any)?.track)).length === 0 ? (
               <AppText variant="caption" tone="muted">
                 Nenhuma música recente encontrada.
               </AppText>

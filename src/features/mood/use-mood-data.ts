@@ -5,6 +5,11 @@ import { useMemo } from 'react';
 import { useMoodSync } from './hooks';
 import { classifyMood } from './mood';
 
+export type RecentTrack = {
+  track: SpotifyTrack;
+  playCount: number;
+};
+
 export function useMoodData() {
   const isConnected = useAuthStore((s) => s.isSpotifyConnected);
   const query = useRecentlyPlayedTracksWithAudioFeatures(isConnected);
@@ -14,7 +19,9 @@ export function useMoodData() {
   const features = useMemo(
     () =>
       items.flatMap((item) => {
-        const feature = audioFeatures[item.track.id];
+        const id = item?.track?.id;
+        if (!id) return [];
+        const feature = audioFeatures[id];
         return feature ? [{ valence: feature.valence, energy: feature.energy }] : [];
       }),
     [items, audioFeatures]
@@ -23,10 +30,37 @@ export function useMoodData() {
   const mood = useMemo(() => classifyMood(features), [features]);
   useMoodSync(mood);
 
-  const tracks: SpotifyTrack[] = useMemo(
-    () => items.map((item) => item?.track).filter((track): track is SpotifyTrack => Boolean(track)),
-    [items]
-  );
+  const tracks: RecentTrack[] = useMemo(() => {
+    const grouped = new Map<string, RecentTrack & { firstIndex: number }>();
+    const order: string[] = [];
+
+    items.forEach((item, index) => {
+      const track = item?.track;
+      if (!track || typeof track !== 'object') return;
+
+      const rawId = (track as any).id;
+      const key =
+        typeof rawId === 'string' || typeof rawId === 'number'
+          ? `id:${String(rawId)}`
+          : `name:${String((track as any).name ?? 'unknown')}:${Array.isArray((track as any).artists)
+              ? (track as any).artists.map((a: any) => a?.name ?? '').join(',')
+              : ''}`;
+
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.playCount += 1;
+      } else {
+        grouped.set(key, { track: track as SpotifyTrack, playCount: 1, firstIndex: index });
+        order.push(key);
+      }
+    });
+
+    return order
+      .map((key) => grouped.get(key))
+      .filter((entry): entry is (RecentTrack & { firstIndex: number }) => Boolean(entry))
+      .sort((a, b) => b.playCount - a.playCount || a.firstIndex - b.firstIndex)
+      .map(({ firstIndex: _firstIndex, ...entry }) => entry);
+  }, [items]);
 
   return {
     isConnected,
