@@ -1,4 +1,5 @@
-import type { Progression } from './types';
+import { dateKey, daysAgo } from '@/lib/date';
+import type { Progression, Streak } from './types';
 
 export const XP = { minimum: 10, full: 25, powerup: 15 } as const;
 export const STAT_POINTS = { minimum: 1, full: 2 } as const;
@@ -57,3 +58,14 @@ export function normalizeProgression(progression: Progression): Progression | nu
 
   return { ...progression, level, currentXp, nextLevelXp, rankTitle: rankFor(level) };
 }
+
+/** Returns the streak to display: resets to 0 when the last active day is older than yesterday. */
+export function effectiveStreak(streak: Streak | null | undefined): number {
+  if (!streak?.lastActiveDate) return 0;
+  const today = dateKey();
+  if (streak.lastActiveDate === today || streak.lastActiveDate === daysAgo(1)) {
+    return Math.max(0, streak.currentStreak ?? 0);
+  }
+  return 0;
+}
+

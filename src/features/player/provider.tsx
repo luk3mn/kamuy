@@ -3,7 +3,7 @@ import { dateKey } from '@/lib/date';
 import { firestore, userRef } from '@/lib/firestore';
 import { getAuth, onAuthStateChanged, type User } from '@react-native-firebase/auth';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { createProgression, normalizeProgression, rankFor } from './progression';
+import { createProgression, effectiveStreak, normalizeProgression, rankFor } from './progression';
 import type { UserDoc } from './types';
 import { EMPTY_ATTRIBUTES } from './types';
 
@@ -101,10 +101,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         if (!raw) return;
         const next = raw as UserDoc;
         const normalized = normalizeProgression(next.progression ?? createProgression());
-        const doc = normalized ? { ...next, progression: normalized } : next;
+        const base = normalized ? { ...next, progression: normalized } : next;
+        const shownStreak = effectiveStreak(base.streak);
+        const doc = shownStreak === (base.streak?.currentStreak ?? 0)
+          ? base
+          : { ...base, streak: { ...base.streak, currentStreak: shownStreak } };
 
         if (normalized) {
           firestore.updateDoc(ref, { progression: normalized }).catch(() => undefined);
+        }
+        if ((base.streak?.currentStreak ?? 0) !== shownStreak) {
+          firestore.updateDoc(ref, { 'streak.currentStreak': shownStreak }).catch(() => undefined);
         }
 
         if (
