@@ -10,6 +10,8 @@ interface MusicalMoodCardProps {
   isConnected: boolean;
   loading: boolean;
   mood: MoodSnapshot | null;
+  tracksCount?: number;
+  error?: unknown;
   onOpenDetail: () => void;
   onConnect: () => void;
 }
@@ -18,6 +20,8 @@ export function MusicalMoodCard({
   isConnected,
   loading,
   mood,
+  tracksCount = 0,
+  error,
   onOpenDetail,
   onConnect,
 }: MusicalMoodCardProps) {
@@ -71,12 +75,16 @@ export function MusicalMoodCard({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="h2">
-            {loading ? 'Lendo o dia...' : mood ? moodName(mood.moodKey) : 'Sem dados hoje'}
+            {loading ? 'Lendo o dia...' : mood ? moodName(mood.moodKey) : 'Sem análise hoje'}
           </AppText>
           <AppText variant="tiny" tone="secondary">
             {mood
               ? `${mood.songsAnalyzed} músicas recentes · retrato do dia`
-              : 'Ouça algo no Spotify e volte mais tarde.'}
+              : error
+                ? 'Não foi possível ler o Spotify agora. Toque para ver detalhes.'
+                : tracksCount > 0
+                  ? `${tracksCount} músicas recentes encontradas · análise indisponível`
+                  : 'Toque para ver suas músicas recentes e atualizar a conexão.'}
           </AppText>
         </View>
         <MoodMatrix activeKey={mood?.moodKey ?? null} variant="compact" />

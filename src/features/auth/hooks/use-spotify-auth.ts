@@ -1,5 +1,7 @@
 import { useAuthStore } from '@/features/auth/store/auth.store';
 import type { SpotifyTokens } from '@/features/auth/types';
+import { songsKeys } from '@/features/songs/api/query-keys';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   CodeChallengeMethod,
   makeRedirectUri,
@@ -7,7 +9,7 @@ import {
 } from 'expo-auth-session';
 import Constants from 'expo-constants';
 import { useCallback, useEffect, useRef } from 'react';
-
+import { Alert } from 'react-native';
 
 const CLIENT_ID = process.env.EXPO_PUBLIC_SPOTIFY_CLIENT_ID!;
 const APP_SCHEME = Constants.expoConfig?.scheme as string;
@@ -34,6 +36,7 @@ interface UseSpotifyAuthReturn {
 }
 
 export function useSpotifyAuth(): UseSpotifyAuthReturn {
+  const queryClient = useQueryClient();
   const {
     setSpotifyTokens,
     spotifyAccessToken,
@@ -49,19 +52,37 @@ export function useSpotifyAuth(): UseSpotifyAuthReturn {
       scopes: [...SCOPES],
       usePKCE: true,
       redirectUri,
+      responseType: 'code',
+      // força nova aprovação para garantir o escopo user-read-recently-played
+      extraParams: { show_dialog: 'true' },
       codeChallengeMethod: CodeChallengeMethod.S256,
     },
     discovery
   );
 
-  const codeExchangedRef = useRef(false);
+  const exchangedCodeRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (response?.type === 'success' && request?.codeVerifier && !codeExchangedRef.current) {
-      codeExchangedRef.current = true;
-      exchangeCode(response.params.code, request.codeVerifier);
+    if (response?.type !== 'success') {
+      if (response?.type === 'error') {
+        console.warn('[spotify-auth] auth error', response.error);
+        Alert.alert('Spotify', 'Não foi possível conectar ao Spotify. Tente novamente.');
+      }
+      return;
     }
-  }, [response]);
+
+    const code = response.params?.code;
+    const codeVerifier = request?.codeVerifier;
+    if (!code || !codeVerifier) return;
+    if (exchangedCodeRef.current === code) return;
+
+    exchangedCodeRef.current = code;
+    void exchangeCode(code, codeVerifier).catch((e) => {
+      console.warn('[spotify-auth] token exchange failed', e);
+      exchangedCodeRef.current = null;
+      Alert.alert('Spotify', 'Conectamos sua conta, mas não foi possível finalizar. Tente novamente.');
+    });
+  }, [response, request?.codeVerifier]);
 
   async function exchangeCode(code: string, codeVerifier: string): Promise<void> {
     const res = await fetch('https://accounts.spotify.com/api/token', {
@@ -76,15 +97,22 @@ export function useSpotifyAuth(): UseSpotifyAuthReturn {
       }).toString(),
     });
 
-    if (!res.ok) throw new Error(`Token exchange failed: ${res.status}`);
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new Error(`Token exchange failed: ${res.status} ${body}`);
+    }
 
     const data = await res.json();
+    if (!data?.access_token || !data?.refresh_token) {
+      throw new Error('Token exchange missing access/refresh token');
+    }
     setSpotifyTokens({
       accessToken: data.access_token,
       refreshToken: data.refresh_token,
       expiresIn: data.expires_in,
       expiresAt: Date.now() + data.expires_in * 1000,
     });
+    await queryClient.invalidateQueries({ queryKey: songsKeys.recentlyPlayed });
   }
 
   async function refreshAccessToken(token: string): Promise<SpotifyTokens> {
@@ -98,7 +126,10 @@ export function useSpotifyAuth(): UseSpotifyAuthReturn {
       }).toString(),
     });
 
-    if (!res.ok) throw new Error(`Token refresh failed: ${res.status}`);
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new Error(`Token refresh failed: ${res.status} ${body}`);
+    }
 
     const data = await res.json();
     const tokens: SpotifyTokens = {
@@ -115,16 +146,48 @@ export function useSpotifyAuth(): UseSpotifyAuthReturn {
     if (!spotifyAccessToken || !spotifyRefreshToken) return null;
 
     if (isSpotifyTokenExpired()) {
-      const refreshed = await refreshAccessToken(spotifyRefreshToken);
-      return refreshed.accessToken;
+      try {
+        const refreshed = await refreshAccessToken(spotifyRefreshToken);
+        return refreshed.accessToken;
+      } catch (e) {
+        console.warn('[spotify-auth] refresh failed', e);
+        return null;
+      }
     }
 
     return spotifyAccessToken;
   }, [spotifyAccessToken, spotifyRefreshToken, isSpotifyTokenExpired]);
 
   const login = useCallback(async () => {
-    await promptAsync();
-  }, [promptAsync]);
+    if (!request) {
+      Alert.alert('Spotify', 'Configuração do Spotify indisponível no momento.');
+      return;
+    }
+    exchangedCodeRef.current = null;
+    const result = await promptAsync();
+
+    if (result.type === 'success') {
+      const code = result.params?.code;
+      const codeVerifier = request.codeVerifier;
+      if (code && codeVerifier && exchangedCodeRef.current !== code) {
+        exchangedCodeRef.current = code;
+        try {
+          await exchangeCode(code, codeVerifier);
+        } catch (e) {
+          console.warn('[spotify-auth] token exchange failed', e);
+          exchangedCodeRef.current = null;
+          Alert.alert('Spotify', 'Conectamos sua conta, mas não foi possível finalizar. Tente novamente.');
+        }
+      }
+      return;
+    }
+
+    if (result.type === 'error') {
+      console.warn('[spotify-auth] prompt error', result.error);
+      Alert.alert('Spotify', 'Não foi possível abrir a conexão com o Spotify.');
+    }
+    // dismiss/cancel: usuário cancelou; sem alerta
+  }, [promptAsync, request]);
 
   return { login, getValidToken, isReady: !!request };
 }

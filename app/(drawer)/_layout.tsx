@@ -4,6 +4,10 @@ import { useAppTheme } from '@/theme/use-app-theme';
 import { useSegments } from 'expo-router';
 import { Drawer } from 'expo-router/drawer';
 
+export const unstable_settings = {
+  initialRouteName: 'index',
+};
+
 export default function DrawerLayout() {
   const segments = useSegments();
   const theme = useAppTheme();
@@ -36,6 +40,7 @@ export default function DrawerLayout() {
       }}>
       <Drawer.Screen name="index" options={{ title: "Hero's Hub" }} />
       <Drawer.Screen name="quests" options={{ title: 'Quest Log' }} />
+      <Drawer.Screen name="workout" options={{ title: 'Diário de treino' }} />
       <Drawer.Screen name="reflection" options={{ title: 'Reflexão' }} />
       <Drawer.Screen name="attributes" options={{ title: 'Ficha de Atributos' }} />
       <Drawer.Screen name="settings" options={{ title: 'Configurações' }} />

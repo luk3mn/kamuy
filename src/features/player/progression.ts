@@ -69,3 +69,36 @@ export function effectiveStreak(streak: Streak | null | undefined): number {
   return 0;
 }
 
+function normalizeDate(value: unknown): string | null {
+  if (typeof value === 'string' && value.length >= 10) return value.slice(0, 10);
+  if (value && typeof value === 'object' && 'toDate' in (value as any)) {
+    const d = (value as { toDate: () => Date }).toDate();
+    if (d instanceof Date && !Number.isNaN(d.getTime())) return dateKey(d);
+  }
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return dateKey(value);
+  return null;
+}
+
+export function nextStreak(streak: Streak | null | undefined): Streak {
+  const today = dateKey();
+  const yesterday = daysAgo(1);
+  const currentStreak = streak ?? { currentStreak: 0, bestStreak: 0, lastActiveDate: null };
+  const last = normalizeDate(currentStreak.lastActiveDate);
+
+  if (last === today) {
+    const current = Math.max(1, currentStreak.currentStreak ?? 0);
+    return {
+      currentStreak: current,
+      bestStreak: Math.max(current, currentStreak.bestStreak ?? 0),
+      lastActiveDate: today,
+    };
+  }
+
+  const current = last === yesterday ? Math.max(0, currentStreak.currentStreak ?? 0) + 1 : 1;
+  return {
+    currentStreak: current,
+    bestStreak: Math.max(current, currentStreak.bestStreak ?? 0),
+    lastActiveDate: today,
+  };
+}
+

@@ -231,6 +231,8 @@ export default function HomeScreen() {
           isConnected={moodData.isConnected}
           loading={moodData.loading}
           mood={moodData.mood}
+          tracksCount={moodData.tracks.length}
+          error={moodData.error}
           onOpenDetail={() => setMoodVisible(true)}
           onConnect={login}
         />
@@ -269,6 +271,9 @@ export default function HomeScreen() {
         onClose={() => setMoodVisible(false)}
         mood={moodData.mood}
         tracks={moodData.tracks}
+        isConnected={moodData.isConnected}
+        error={moodData.error}
+        onConnect={login}
       />
 
       <LevelUpOverlay levelUp={levelUp} onClose={clearLevelUp} />

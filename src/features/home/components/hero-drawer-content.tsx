@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import {
   BookOpen,
   Compass,
+  Dumbbell,
   ListChecks,
   Radar,
   Settings,
@@ -13,7 +14,7 @@ import type { ComponentType } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-type RouteName = 'index' | 'quests' | 'reflection' | 'attributes' | 'settings';
+type RouteName = 'index' | 'quests' | 'reflection' | 'attributes' | 'workout' | 'settings';
 
 type DrawerItem = {
   icon: ComponentType<{ color: string; size: number; strokeWidth?: number }>;
@@ -24,6 +25,7 @@ type DrawerItem = {
 const MAIN_ITEMS: DrawerItem[] = [
   { icon: Compass, label: "Hero's Hub", route: 'index' },
   { icon: ListChecks, label: 'Quest Log', route: 'quests' },
+  { icon: Dumbbell, label: 'Diário de treino', route: 'workout' },
   { icon: BookOpen, label: 'Reflexão', route: 'reflection' },
   { icon: Radar, label: 'Ficha de Atributos', route: 'attributes' },
 ];

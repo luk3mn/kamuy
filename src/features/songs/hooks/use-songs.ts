@@ -10,7 +10,7 @@ export function useRecentlyPlayedTracks() {
       if (error) throw new Error(error);
       return data;
     },
-    staleTime: 1000 * 60 * 5,
+    staleTime: 1000 * 60,
   });
 }
 
@@ -23,11 +23,20 @@ export function useRecentlyPlayedTracksWithAudioFeatures(enabled = true) {
       if (error) throw new Error(error);
       if (!data) throw new Error('No recently played tracks returned by Spotify');
 
-      const trackIds = data.items.map((item) => item.track.id);
-      const audioFeatures = await getAudioFeatures(trackIds);
+      const trackIds = (data.items ?? [])
+        .map((item) => item?.track?.id)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0);
+
+      let audioFeatures: Record<string, any> = {};
+      try {
+        audioFeatures = trackIds.length > 0 ? await getAudioFeatures(trackIds) : {};
+      } catch (e) {
+        console.warn('[spotify] audio features unavailable', e);
+      }
 
       return { ...data, audioFeatures };
     },
-    staleTime: 1000 * 60 * 5,
+    staleTime: 1000 * 60,
+    refetchOnMount: 'always',
   });
 }

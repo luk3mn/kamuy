@@ -4,6 +4,7 @@ import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Field } from '@/components/ui/field';
 import { Screen, ScreenHeader } from '@/components/ui/screen';
+import { useSpotifyAuthContext } from '@/features/auth/store/spotify-auth.context';
 import { MoodDetailSheet } from '@/features/mood/components/mood-detail-sheet';
 import { MoodMatrix } from '@/features/mood/components/mood-matrix';
 import { contrastLabel, FEELINGS, moodName } from '@/features/mood/mood';
@@ -27,6 +28,7 @@ export default function ReflectionScreen() {
   const { reflections, todayReflection } = useReflections(uid, 30);
   const { todayQuests, completedToday } = useTodayQuests(uid);
   const moodData = useMoodData();
+  const { login } = useSpotifyAuthContext();
 
   const [planned, setPlanned] = useState('');
   const [happened, setHappened] = useState('');
@@ -345,6 +347,9 @@ export default function ReflectionScreen() {
         onClose={() => setMoodVisible(false)}
         mood={moodData.mood}
         tracks={moodData.tracks}
+        isConnected={moodData.isConnected}
+        error={moodData.error}
+        onConnect={login}
       />
     </Screen>
   );

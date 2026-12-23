@@ -80,6 +80,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setError(null);
 
         if (!snapshot.exists()) {
+          // After clearing local app data, the first snapshot can be a cache miss
+          // even though the document exists on the server. Wait for a server
+          // snapshot before creating defaults, otherwise we'd overwrite real data.
+          if (snapshot.metadata.fromCache) return;
           if (creating.current) return;
           creating.current = true;
           const user = getAuth().currentUser;

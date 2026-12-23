@@ -1,41 +1,12 @@
-import { dateKey, daysAgo } from '@/lib/date';
+import { dateKey } from '@/lib/date';
 import { db, firestore, queueWrite, userRef, userSubcollection } from '@/lib/firestore';
 import * as Haptics from 'expo-haptics';
-import { MAX_POWER_UPS_PER_DAY, STAT_POINTS, XP } from '@/features/player/progression';
+import { MAX_POWER_UPS_PER_DAY, STAT_POINTS, XP, nextStreak as computeNextStreak } from '@/features/player/progression';
 import type { UserDoc } from '@/features/player/types';
 import type { NewQuest, Quest } from './types';
 
-function normalizeDate(value: unknown): string | null {
-  if (typeof value === 'string' && value.length >= 10) return value.slice(0, 10);
-  if (value && typeof value === 'object' && 'toDate' in (value as any)) {
-    const d = (value as { toDate: () => Date }).toDate();
-    if (d instanceof Date && !Number.isNaN(d.getTime())) return dateKey(d);
-  }
-  if (value instanceof Date && !Number.isNaN(value.getTime())) return dateKey(value);
-  return null;
-}
-
 function nextStreak(user: UserDoc | null) {
-  const today = dateKey();
-  const yesterday = daysAgo(1);
-  const streak = user?.streak ?? { currentStreak: 0, bestStreak: 0, lastActiveDate: null };
-  const last = normalizeDate(streak.lastActiveDate);
-
-  if (last === today) {
-    const current = Math.max(1, streak.currentStreak ?? 0);
-    return {
-      currentStreak: current,
-      bestStreak: Math.max(current, streak.bestStreak ?? 0),
-      lastActiveDate: today,
-    };
-  }
-
-  const current = last === yesterday ? Math.max(0, streak.currentStreak ?? 0) + 1 : 1;
-  return {
-    currentStreak: current,
-    bestStreak: Math.max(current, streak.bestStreak ?? 0),
-    lastActiveDate: today,
-  };
+  return computeNextStreak(user?.streak);
 }
 
 export async function createGoal(
